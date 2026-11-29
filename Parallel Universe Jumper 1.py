@@ -2,25 +2,25 @@ import numpy as np
 import matplotlib.pyplot as plt
 import hashlib
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%&*?"
-def catalog_planet (temp_c, soil_ph, precip_cm, gravity_g, id_length=12):
+def catalog_planet(temp_c, soil_ph, precip_cm, gravity_g, id_length=12):
     raw_data = f"{temp_c:.2f} | {soil_ph:.2f} | {precip_cm:.1f} | {gravity_g:.3f}"
     digest = hashlib.sha256(raw_data.encode()).hexdigest()
-    
-    planet_id = ""
-    for i in range (id_length):
-                chunk = int(digest[i*2 : i*2 + 2], 16)
 
-                planet_id += ALPHABET[chunk % len(ALPHABET)]
-    
-                omega_target = 1.0 + 0.4 * (gravity_g - 1.0) + 0.01 * (temp_c - 15.0)
-                return {
-   "id": planet_id,
-   "temp": temp_c,
-   "ph": soil_ph,
-   "precip": precip_cm,
-   "gravity": gravity_g,
-   "omega": omega_target
-   }
+    planet_id = ""
+    for i in range(id_length):
+        chunk = int(digest[i*2 : i*2 + 2], 16)
+        planet_id += ALPHABET[chunk % len(ALPHABET)]
+
+    omega_target = 1.0 + 0.4 * (gravity_g - 1.0) + 0.01 * (temp_c - 15.0)
+    return {
+        "id": planet_id,
+        "temp": temp_c,
+        "ph": soil_ph,
+        "precip": precip_cm,
+        "gravity": gravity_g,
+        "omega": omega_target
+    }
+
 def evaluate_jump(planet, catalog_size=10000, tuner_precision=0.98, eps=0.25):
     keyspace = len(ALPHABET) ** len(planet["id"])
     p_address = np.exp(-(catalog_size * (catalog_size - 1)) / (2.0 * keyspace))
@@ -52,9 +52,14 @@ gravs = np.random.normal(1.0, 0.35, 1000)
 
 totals = []
 for i in range(1000):
-    p = catalog_planet(temps[i], phs[i], precips[i], gravs[i], id_length=12)
-    _, _, _, p_tot = evaluate_jump(p, tuner_precision=0.98)
-    totals.append(p_tot * 100)
+    # Cataloger safety filter: only issue Sticky-Note IDs for habitable worlds!
+    if 10.0 <= temps[i] <= 25.0 and 0.85 <= gravs[i] <= 1.15 and 6.0 <= phs[i] <= 7.5:
+        p = catalog_planet(temps[i], phs[i], precips[i], gravs[i], id_length=12)
+        _, _, _, p_tot = evaluate_jump(p, tuner_precision=0.98)
+        totals.append(p_tot * 100)
+
+print(f"Habitable planets approved for Sticky Notes: {len(totals)} out of 1000")
+print(f"Average Jump & Survival Likelihood (Filtered): {np.mean(totals):.1f}%")
 
 plt.figure(figsize=(8, 5))
 plt.hist(totals, bins=30, color="teal", edgecolor="black", alpha=0.8)
