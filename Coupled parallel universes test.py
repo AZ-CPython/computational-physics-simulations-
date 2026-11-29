@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 dt = 0.01
 steps = 2000
 t = np.arange(steps) * dt
-wA = 50.0
+wA = 5.0
 wB = 1.0
 eps = 0.0
 eps = 0.25
